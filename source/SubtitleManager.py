@@ -4,11 +4,20 @@ import queue
 import OverlaySubtitleManager
 
 
+import keyboard
+
+
 class SubtitleManager:
     def __init__(self):
         self.overlay = OverlaySubtitleManager.OverlaySubtitle()
         self.subtitle_queue = queue.Queue()
         self.running = True
+        self._setup_keyboard()
+
+    
+    def _setup_keyboard(self):
+        keyboard.add_hotkey("x", lambda: self.push("test put x", 2))
+        keyboard.add_hotkey("z", lambda: self.push("you pressed Z", 2))
 
     # ----------------------------
     # Public API
