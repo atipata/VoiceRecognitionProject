@@ -4,20 +4,22 @@ import queue
 import OverlaySubtitleManager
 import VoskManager
 import ArgosTranslator
+import MarianTranslator
 import keyboard
 
 
 class SubtitleManager:
-    def __init__(self):
+    def __init__(self,translated=False):
         self.overlay = OverlaySubtitleManager.OverlaySubtitle()
         self.subtitle_queue = queue.Queue()
         self.running = True
-        self.translated=False
+        self.translated=translated
         self.result_text=""
         self.pause_event = threading.Event()
         self.pause_event.set()  #(not paused)
         self.vosk = VoskManager.VoskMicRecognizer("model/vosk/vosk-model-ja-0.22")
         self.translator = ArgosTranslator.ArgosTranslator("ja", "en")
+        self.translator = MarianTranslator.MarianTranslator()
         self.vosk.start()
  
         self._setup_keyboard()
@@ -34,7 +36,12 @@ class SubtitleManager:
         """Add subtitle to queue"""
         if(self.translated):
             translated_text = self.translator.translate(text)
-            self.result_text=text+'\n'+translated_text
+            MAX_WORDS=15
+            words = translated_text.split()
+            if len(words) > MAX_WORDS or len(translated_text)>100:
+                self.result_text=text
+            else:
+                self.result_text=text+'\n'+translated_text
         else:
             self.result_text=text
 
@@ -109,6 +116,6 @@ class SubtitleManager:
 # Example Usage
 # ============================================
 if __name__ == "__main__":
-    mgr = SubtitleManager()
+    mgr = SubtitleManager(translated=True)
     mgr.start()
     
