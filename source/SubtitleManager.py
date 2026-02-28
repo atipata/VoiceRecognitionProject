@@ -2,8 +2,8 @@ import time
 import threading
 import queue
 import OverlaySubtitleManager
-
-
+import VoskManager
+import ArgosTranslator
 import keyboard
 
 
@@ -12,34 +12,54 @@ class SubtitleManager:
         self.overlay = OverlaySubtitleManager.OverlaySubtitle()
         self.subtitle_queue = queue.Queue()
         self.running = True
+        self.translated=False
+        self.result_text=""
+        self.pause_event = threading.Event()
+        self.pause_event.set()  #(not paused)
+        self.vosk = VoskManager.VoskMicRecognizer("model/vosk/vosk-model-ja-0.22")
+        self.translator = ArgosTranslator.ArgosTranslator("ja", "en")
+        self.vosk.start()
+ 
         self._setup_keyboard()
 
     
     def _setup_keyboard(self):
-        keyboard.add_hotkey("x", lambda: self.push("test put x", 2))
-        keyboard.add_hotkey("z", lambda: self.push("you pressed Z", 2))
+        # keyboard.add_hotkey("x", lambda: self.push("test put x", 2))
+        # keyboard.add_hotkey("z", lambda: self.push("you pressed Z", 2))
+        # keyboard.add_hotkey("space", self.toggle_pause)
+        return
 
-    # ----------------------------
     # Public API
-    # ----------------------------
     def push(self, text, duration=2):
         """Add subtitle to queue"""
-        self.subtitle_queue.put((text, duration))
+        if(self.translated):
+            translated_text = self.translator.translate(text)
+            self.result_text=text+'\n'+translated_text
+        else:
+            self.result_text=text
+
+        self.subtitle_queue.put((self.result_text, duration))
 
     def clear(self):
         """Clear current subtitle immediately"""
         self.overlay.clear_text()
 
-    def stop(self):
-        """Stop queue system"""
-        self.running = False
-        self.overlay.close()
+    
 
-    # ----------------------------
+    def toggle_pause(self):
+        if self.pause_event.is_set():
+            print("Paused")
+            self.pause_event.clear()
+        else:
+            print("Resumed")
+            self.pause_event.set()
+    
+    
+
     # Worker Thread
-    # ----------------------------
     def _queue_worker(self):
         while self.running:
+            self.pause_event.wait()
             try:
                 text, duration = self.subtitle_queue.get(timeout=0.1)
 
@@ -53,15 +73,36 @@ class SubtitleManager:
     # ----------------------------
     # Start System
     # ----------------------------
+    def _vosk_loop(self):
+        while self.running:
+            self.pause_event.wait()
+
+            text = self.vosk.listen_once()
+            if text:
+                chars_per_second = 5  
+                duration = max(2, min(4, len(text) / chars_per_second))
+                self.push(text, duration)
+                
     def start(self):
-        # Start worker thread
+        # subtitle queue worker
         threading.Thread(
             target=self._queue_worker,
             daemon=True
         ).start()
 
-        # Overlay MUST run in main thread
+        # vosk listener worker
+        threading.Thread(
+            target=self._vosk_loop,
+            daemon=True
+        ).start()
+
+        # overlay MUST run in main thread
         self.overlay.start()
+
+    def stop(self):
+        self.running = False
+        self.vosk.stop()
+        self.overlay.close()
 
 
 # ============================================
@@ -69,54 +110,5 @@ class SubtitleManager:
 # ============================================
 if __name__ == "__main__":
     mgr = SubtitleManager()
-
-    def demo():
-        time.sleep(1)
-
-        mgr.push("Hello world", 2)
-        mgr.push("สวัสดีค่ะ", 3)
-        mgr.push("Netflix-style queue working!", 2)
-        mgr.push("Last line ", 2)
-
-    threading.Thread(target=demo, daemon=True).start()
-
     mgr.start()
-
-
-# class SubtitleManager:
-#     def __init__(self, overlay=OverlaySubtitleManager.OverlaySubtitle):
-#         self.overlay = overlay
-
-#     def show(self, text ):
-#         """Send subtitle to overlay"""
-#         self.overlay.set_text(text)
-#     def clear_text(self):
-#         self.overlay.set_text(" ")
-#     def demo_sequence(self):
-#         """Example script"""
-
-#         self.show("Hello world!")
-#         time.sleep(3)
-
-#         self.show("this is test \n สวัสดีค่ะ")
-#         time.sleep(4)
-
-#         self.show("Overlay subtitle system working!")
-
-#         time.sleep(2)
-#         self.clear_text()
-
-# if __name__ == "__main__":
-#     overlay = OverlaySubtitleManager.OverlaySubtitle()
-
-#     manager = SubtitleManager(overlay)
-
-#     # Logic thread (subtitle updates)
-#     threading.Thread(                                     ######################
-#         target=manager.demo_sequence,
-#         daemon=True
-#     ).start()
-
-#     # Overlay MUST run in main thread
-#     overlay.start()
-
+    
