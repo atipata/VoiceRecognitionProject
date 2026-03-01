@@ -2,7 +2,7 @@ import time
 import threading
 import queue
 import OverlaySubtitleManager
-import VoskManager
+import VoskLoopback
 # import ArgosTranslator
 import MarianTranslator
 from pystray import Icon, Menu, MenuItem
@@ -19,7 +19,7 @@ class SubtitleManager:
         self.result_text=""
         self.pause_event = threading.Event()
         self.pause_event.set()  #(not paused)
-        self.vosk = VoskManager.VoskMicRecognizer("model/vosk/vosk-model-ja-0.22")
+        self.vosk = VoskLoopback.VoskSystemAudio("model/vosk/vosk-model-ja-0.22")
         self.translator = MarianTranslator.MarianTranslator()
         # self.use_marian=True
         # if self.use_marian:
