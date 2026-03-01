@@ -24,6 +24,7 @@ class OverlaySubtitle:
 
         self.update_interval = update_interval
         self.counter = 0
+        self.hotkey_registered=False
 
     # Start overlay window
 
@@ -34,10 +35,10 @@ class OverlaySubtitle:
 
         win32gui.PumpMessages()
 
-    def set_text(self, new_text: str):
-        """Set subtitle text instantly"""
-        self.text = new_text
-        self.redraw()
+    # def set_text(self, new_text: str):
+    #     """Set subtitle text instantly"""
+    #     self.text = new_text
+    #     self.redraw()
 
     def clear_text(self):
         """Remove subtitle text"""
@@ -52,7 +53,8 @@ class OverlaySubtitle:
     def close(self):
         """Close overlay window"""
         if self.hWindow:
-            win32gui.DestroyWindow(self.hWindow)
+            # win32gui.DestroyWindow(self.hWindow)
+            win32gui.PostMessage(self.hWindow, win32con.WM_CLOSE, 0, 0)
 
 
     # Register window class
@@ -75,7 +77,7 @@ class OverlaySubtitle:
 
     def _create_window(self):
         exStyle = (
-            win32con.WS_EX_COMPOSITED |
+            # win32con.WS_EX_COMPOSITED |
             win32con.WS_EX_LAYERED |
             win32con.WS_EX_NOACTIVATE |
             win32con.WS_EX_TOPMOST |
@@ -122,12 +124,9 @@ class OverlaySubtitle:
     # Register ESC global hotkey
 
     def _register_hotkey(self):
-        win32gui.RegisterHotKey(
-            self.hWindow,
-            1,
-            0,
-            win32con.VK_ESCAPE
-        )
+        if self.hotkey_registered:
+            win32gui.RegisterHotKey(self.hWindow,1,0,win32con.VK_ESCAPE)
+        return
 
 
     # Draw outlined subtitle text
@@ -197,13 +196,19 @@ class OverlaySubtitle:
             self._draw_outline_text(hdc, rect)
 
             win32gui.EndPaint(hWnd, ps)
+            win32gui.DeleteObject(hf)
             return 0
 
         # Destroy cleanup
         if message == win32con.WM_DESTROY:
-            win32gui.UnregisterHotKey(hWnd, 1)
+            if self.hotkey_registered:
+                try:
+                    win32gui.UnregisterHotKey(hWnd, 1)
+                except:
+                    pass
             win32gui.PostQuitMessage(0)
             return 0
+        
 
         return win32gui.DefWindowProc(hWnd, message, wParam, lParam)
 
@@ -211,9 +216,7 @@ class OverlaySubtitle:
     # Change text dynamically
 
     def set_text(self, new_text):
-        
         self.text = new_text
-
         # force redraw
         win32gui.InvalidateRect(self.hWindow, None, True)
 
