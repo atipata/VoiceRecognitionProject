@@ -1,8 +1,8 @@
 # VoiceRecognitionProject
 
-Simple **Japanese Speech → English Text** tool designed for anime or Japanese audio.
+Simple **Japanese Speech to English Text** tool designed for Japanese audio.
 
-This project listens to **Japanese speech from a microphone or system audio**, converts it to text using **Vosk**, and then translates it into English using **Marian (HuggingFace transformers)**.
+This project listens to **Japanese speech from a microphone or system audio**, converts it to text using **Vosk**, and then translates it into English using **Marian**.
 
 ---
 
@@ -54,14 +54,9 @@ conda activate voiceRecProj
 ## 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirement.txt
 ```
 
-or install manually:
-
-```bash
-pip install vosk pyaudio sounddevice transformers torch sentencepiece
-```
 
 ---
 
@@ -76,14 +71,11 @@ Example:
 ```
 vosk-model-small-ja-0.22
 ```
-
-Extract it into:
-
+or 
 ```
-/model/vosk-model-small-ja-0.22
+vosk-model-ja-0.22
 ```
-
-⚠️ The model folder is ignored by Git because it is large.
+place file at: model/vosk/
 
 `.gitignore`
 
@@ -157,7 +149,7 @@ To reduce memory usage:
 
 ---
 
-# Project Structure
+<!-- # Project Structure
 
 ```
 VoiceRecognitionProject
@@ -170,17 +162,17 @@ VoiceRecognitionProject
 │
 ├─ .gitignore
 └─ README.md
-```
+``` -->
 
 ---
 
 # Future Improvements
-
+<!-- 
 * 🎬 Direct **anime/video audio capture**
 * 📜 **Auto subtitle generator**
 * 🧠 Context-aware translation
 * ⏱ Timestamp support
-* 🖥 Overlay subtitles on screen
+* 🖥 Overlay subtitles on screen -->
 
 ---
 
